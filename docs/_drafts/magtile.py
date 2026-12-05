@@ -1,0 +1,259 @@
+"""Proof-of-concept for magnetic tile definition and model format.
+
+This is intended to be very rough as the idea is to prove if it functional.
+"""
+
+import dataclasses
+import io
+import math
+import pathlib
+import sys
+import typing
+import unittest
+
+SQUARE_TILE = """ID: 1000
+Name: 2x2 Square
+Author: Donno
+Licence: CC0-1.0
+
+CORNERS
+0 0
+0 2
+2 2
+2 0
+
+MAG 2 0 1
+MAG 2 1 2
+MAG 2 2 3
+MAG 2 3 0
+
+QUAD 0 1 2 4
+"""
+
+
+@dataclasses.dataclass
+class MagnetPlacement:
+    count: int
+    """The number of magnets"""
+    start: int
+    """The corner that the magnets starts on"""
+    end: int
+    """The corner that the magnets end on"""
+
+
+class Tile:
+    def __init__(
+        self,
+        properties: dict[str, str],
+        corners: list[tuple[int, int]],
+        magnets: list[MagnetPlacement],
+    ):
+        self.properties = properties
+        self.corners = corners
+        self.magnets = magnets
+
+    def __getitem__(self, key):
+        return self.properties[key]
+
+
+def read_tile_from_file(path: pathlib.Path):
+    """Read the tile given its definition in the file at path."""
+    with path.open("r", encoding="utf-8") as reader:
+        return read_tile(reader)
+
+
+def read_tile(content: typing.IO[str]) -> Tile:
+    """Read the tile given its definition from content."""
+    # keywords = {"MAG", "CORNERS", "QUAD"}
+    it = iter(content.readlines())
+
+    # Read the properties,.
+    properties = {}
+    for line in it:
+        line = line.strip()
+        if not line:
+            # A blank line should separate the properties from the
+            # instructions.
+            break
+        key, _, value = line.partition(": ")
+        properties[key] = value
+
+    # Read the instructions.
+    state = ""
+
+    corners = []
+    magnets: list[MagnetPlacement] = []
+
+    for line in it:
+        line = line.strip()
+        if not line:
+            state = ""  # Reset
+            continue
+
+        if state == "CORNERS":
+            a, b = line.split(" ")
+            corners.append((int(a), int(b)))
+
+        if line == "CORNERS":
+            state = "CORNERS"
+            continue
+
+        if line == "CORNERS":
+            state = "CORNERS"
+            continue
+
+        if line.startswith("MAG "):
+            operands = line.split(" ")[1:]
+            magnets.append(MagnetPlacement(*(int(operand) for operand in operands)))
+
+    return Tile(properties, corners, magnets)
+
+
+def to_svg(tile: Tile, show_magnets: bool = True) -> str:
+    """Convert the given tile to SVG representation."""
+    corner_count = len(tile.corners)
+    if corner_count < 3:
+        raise ValueError("Too few corners/points")
+
+    # TODO: Add function to get bounds of the diagram and include padding.
+    # TODO: Accept a colour for the tile.
+    # It would would be to recognise a rectangle and use a <rect> instead of
+    # <polygon>.
+
+    scale = 50  # 1 drawing unit = 50px in the SVG.
+    margin_x, margin_y = (10, 10)
+    magnet_offset = 10
+
+    with io.StringIO() as builder:
+        builder.write("""<svg xmlns="http://www.w3.org/2000/svg"
+  width="200" height="200"
+  viewBox="0 0 200 200"
+>
+""")
+        points = [(margin_x + x * scale, margin_y + y * scale) for x, y in tile.corners]
+
+        builder.write(f"""  <polygon
+points="{' '.join(f'{x},{y}' for x, y in points)}"
+fill="green"
+stroke="black"
+stroke-width="2"
+/>""")
+
+        def point_along_line(
+            a: tuple[int, int], b: tuple[int, int], t: float
+        ) -> tuple[float, float]:
+            """x = a_x + t * (b_x - a_x) likewise for y"""
+            return (
+                a[0] + t * (b[0] - a[0]),
+                a[1] + t * (b[1] - a[1]),
+            )
+
+        def point_along_line_by_distance(
+            a: tuple[int, int], b: tuple[int, int], distance: int
+        ):
+            """Return point along line from a to b given distance from a."""
+            length = math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)
+            if distance < 0:
+                # Take the distance from the end of the line. backwards.
+                distance = length - distance
+
+            t = distance / length
+            return point_along_line(a, b, t)
+
+        def mid_point(a: tuple[int, int], b: tuple[int, int]) -> tuple[int, int]:
+            return (b[0] - a[0] // 2), (b[1] - a[1] // 2)
+
+        def mid_point_str(a: str, b: str) -> str:
+            xa, ya = a.split(",")
+            xb, yb = b.split(",")
+            xc, yc = mid_point((int(xa), int(ya)), (int(xb), int(yb)))
+            return f"{xc},{yc}"
+
+        def offset(point: tuple, offset: tuple[int, int]) -> str:
+            x, y = point
+            return f"{x + offset[0]}, {y + offset[1]}"
+
+        if show_magnets:
+            # This requires calculation the magnet position along the edges.
+            for magnet in tile.magnets:
+                print(f"<!-- {magnet} -->")
+                start_point = points[magnet.start]
+                end_point = points[magnet.end]
+                # TODO: Divide start_point to end_point into segments based on
+                # magnet_count.
+                #
+                # For now just assume there always 2 magnets.
+                assert magnet.count == 2
+                centre = point_along_line(start_point, end_point, 0.5)
+
+                # This uses polygon rather than rect for now to deal with the
+                # angle/position of any shape.
+
+                # TODO: Improve the offset logic so it general and works for
+                # each point.
+                #
+                # point_along_line() could be used to offset it from the start
+                # and end. but it can't be used to handle pushing it away from
+                # the edge itself.
+                builder.write(f"""  <polygon
+        points="{' '.join([
+            offset(start_point, (10, 10)),
+            offset(centre, (10, -5))
+            ])}"
+        fill="black"
+        stroke="black"
+        stroke-width="2"
+        />""")
+
+                builder.write(f"""  <polygon
+        points="{' '.join([
+            offset(centre, (10, 5)),
+            offset(end_point, (10, -10))
+            ])}"
+        fill="black"
+        stroke="black"
+        stroke-width="2"
+        />""")
+                break
+
+        builder.write("</svg>\n")
+        return builder.getvalue()
+
+
+class TileReaderSquareTests(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        with io.StringIO(SQUARE_TILE) as content:
+            cls.tile = read_tile(content)
+
+    def test_properties(self):
+        tile = self.tile
+        self.assertEqual(tile["ID"], "1000")
+        self.assertEqual(tile["Author"], "Donno")
+        self.assertEqual(tile["Licence"], "CC0-1.0")
+
+    def test_corners(self):
+        corners = self.tile.corners
+        self.assertEqual(len(corners), 4)
+        self.assertEqual(corners[0], (0, 0))
+        self.assertEqual(corners[1], (0, 2))
+        self.assertEqual(corners[2], (2, 2))
+        self.assertEqual(corners[3], (2, 0))
+
+    def test_magnets(self):
+        magnets = self.tile.magnets
+        self.assertEqual(len(magnets), 4)
+        self.assertEqual(magnets[0].count, 2)
+        self.assertEqual(magnets[1].count, 2)
+        self.assertEqual(magnets[2].count, 2)
+        self.assertEqual(magnets[3].count, 2)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 2:
+        tile = read_tile_from_file(pathlib.Path(sys.argv[1]))
+        print(tile.properties)
+    else:
+        with io.StringIO(SQUARE_TILE) as content:
+            print(to_svg(read_tile(content)))
