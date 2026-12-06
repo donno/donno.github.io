@@ -59,8 +59,8 @@ functionally the same as one another and only change based on how they look.
 ## File Format
 
 The motivation for this post was to discuss defining a format for expressing
-models made up of the tiles. After, looking at LDraw, I'm also interested in
-defining the tiles themselves. Defining the tiles would be a good starting
+models made up of the tiles. After, looking at [LDraw](2), I'm also interested
+in defining the tiles themselves. Defining the tiles would be a good starting
 point as it would help with generating some diagrams for this post.
 
 ### Tile
@@ -97,6 +97,17 @@ Considerations
 * Should the 2x4 rectangle simply be considered as a "composite tile" where
   it defines the repeating use of the basic tile (2x2 square)?
 
+
+### Abandoned Ideas
+
+#### Explicit Shape
+Be explicit about the shape:
+* `QUAD 0 1 2 4`
+* `TRI 0 1 2 4`
+
+After starting to implement it realised it easier to just derive that based on
+the corners.
+
 #### 2x2 Square
 
 ```
@@ -120,7 +131,7 @@ QUAD 0 1 2 4
 ```
 
 * Define the points which are been referred to as corners here for now.
-* Define magenta placement  - essentially this is along each edge.
+* Define magnet placement  - essentially this is along each edge.
 * Define how it should be structured
     * This may be changed to be implied based on the number of points. There
       The basic shapes give triangles or rectangles (including squares). More
@@ -131,10 +142,19 @@ QUAD 0 1 2 4
 
 #### 2x2 Right Angle Triangle
 ```
-ID: 1000
+ID: 1001
 Name: 2x2 Right Angle Triangle
 Author: Donno
 Licence: CC0-1.0
+
+CORNERS
+0 0
+0 2
+2 2
+
+MAG 2 0 1
+MAG 2 1 2
+MAG 2 2 0
 ```
 
 ### Model
@@ -150,6 +170,21 @@ Licence: CC0-1.0
       expressing the tiles similar to LDraw parts. As such it would be nice
       first step to take those definitions and produce the SVG art for them.
 
+## Drawing
+In order to be able to have images to include in this post, it provided extra
+motivation to implement the drawing/rendering code from the part definition.
+
+Basic for drawing
+- The corner define the points in a filled polygon
+- The magnets define the placement of the magnets along the edges of the
+  polygon.
+  - They are are offset inwards such that the magnets are parallel to each edge
+    while remaining inside the polygon.
+  - The shorter edge of the magnet is offset away form the edge.
+
+Known limitation
+- The magnets in right angle triangles overlap with the magnets in the
+  hypotenuse. It may mean the offset needs to be encoded within the MAG entry.
 
 [0]: https://magnatiles.com/
 [1]: https://connetixtiles.com/

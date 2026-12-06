@@ -30,6 +30,21 @@ MAG 2 3 0
 QUAD 0 1 2 4
 """
 
+RHS_TRIANGLE_TILE = """ID: 1001
+Name: 2x2 Right Angle Triangle
+Author: Donno
+Licence: CC0-1.0
+
+CORNERS
+0 0
+0 2
+2 2
+
+MAG 2 0 1
+MAG 2 1 2
+MAG 2 2 0
+"""
+
 
 @dataclasses.dataclass
 class MagnetPlacement:
@@ -109,6 +124,66 @@ def read_tile(content: typing.IO[str]) -> Tile:
     return Tile(properties, corners, magnets)
 
 
+def offset_line(
+    p1: tuple[int, int],
+    p2: tuple[int, int],
+    distance: int,
+) -> tuple[int, int]:
+    """Offset a line defined by two points by the given distance.
+
+    The other way to word this is create parallel line from the line p1 to p2
+    that is offset the  specific distance from that starting distance.
+    It uses he line's perpendicular unit normal vector.
+    """
+    x1, y1 = p1
+    x2, y2 = p2
+
+    dx = x2 - x1
+    dy = y2 - y1
+    length = math.hypot(dx, dy)
+
+    if length == 0:
+        raise ValueError("Points cannot be identical.")
+
+    # Perpendicular unit normal vector
+    nx = -dy / length
+    ny = dx / length
+
+    # Offset endpoints
+    p1_new = (x1 + distance * nx, y1 + distance * ny)
+    p2_new = (x2 + distance * nx, y2 + distance * ny)
+
+    return p1_new, p2_new
+
+
+def point_along_line(
+    a: tuple[int, int],
+    b: tuple[int, int],
+    t: float,
+) -> tuple[float, float]:
+    """x = a_x + t * (b_x - a_x) likewise for y"""
+    return (
+        a[0] + t * (b[0] - a[0]),
+        a[1] + t * (b[1] - a[1]),
+    )
+
+
+def point_along_line_by_distance(
+    a: tuple[int, int],
+    b: tuple[int, int],
+    distance: int,
+):
+    """Return point along line from a to b given distance from a."""
+    length = math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)
+    if distance < 0:
+        # Take the distance from the end of the line. backwards.
+        t = math.fabs(distance) / length
+        return point_along_line(b, a, t)
+
+    t = distance / length
+    return point_along_line(a, b, t)
+
+
 def to_svg(tile: Tile, show_magnets: bool = True) -> str:
     """Convert the given tile to SVG representation."""
     corner_count = len(tile.corners)
@@ -122,7 +197,18 @@ def to_svg(tile: Tile, show_magnets: bool = True) -> str:
 
     scale = 50  # 1 drawing unit = 50px in the SVG.
     margin_x, margin_y = (10, 10)
-    magnet_offset = 10
+    magnet_offset_away = 5
+    """Offset of the magnets away from the edge.
+
+    This is the distance of the between the magnet and the edge that is
+    parallel to the the longest edge of the magnet.
+    """
+    magnet_end_offsets = 10
+    """Offset at ends of the magnets away from the edges.
+
+    This is the distance of the between the shortest edge of the magnets and
+    and the edges of the tile.
+    """
 
     with io.StringIO() as builder:
         builder.write("""<svg xmlns="http://www.w3.org/2000/svg"
@@ -139,66 +225,47 @@ stroke="black"
 stroke-width="2"
 />""")
 
-        def point_along_line(
-            a: tuple[int, int], b: tuple[int, int], t: float
-        ) -> tuple[float, float]:
-            """x = a_x + t * (b_x - a_x) likewise for y"""
-            return (
-                a[0] + t * (b[0] - a[0]),
-                a[1] + t * (b[1] - a[1]),
-            )
-
-        def point_along_line_by_distance(
-            a: tuple[int, int], b: tuple[int, int], distance: int
-        ):
-            """Return point along line from a to b given distance from a."""
-            length = math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)
-            if distance < 0:
-                # Take the distance from the end of the line. backwards.
-                distance = length - distance
-
-            t = distance / length
-            return point_along_line(a, b, t)
-
-        def mid_point(a: tuple[int, int], b: tuple[int, int]) -> tuple[int, int]:
-            return (b[0] - a[0] // 2), (b[1] - a[1] // 2)
-
-        def mid_point_str(a: str, b: str) -> str:
-            xa, ya = a.split(",")
-            xb, yb = b.split(",")
-            xc, yc = mid_point((int(xa), int(ya)), (int(xb), int(yb)))
-            return f"{xc},{yc}"
-
-        def offset(point: tuple, offset: tuple[int, int]) -> str:
-            x, y = point
-            return f"{x + offset[0]}, {y + offset[1]}"
+        def point_to_str(x: int, y: int) -> str:
+            return f"{x},{y}"
 
         if show_magnets:
             # This requires calculation the magnet position along the edges.
             for magnet in tile.magnets:
-                print(f"<!-- {magnet} -->")
-                start_point = points[magnet.start]
-                end_point = points[magnet.end]
                 # TODO: Divide start_point to end_point into segments based on
                 # magnet_count.
                 #
                 # For now just assume there always 2 magnets.
                 assert magnet.count == 2
+                print(f"<!-- {magnet} -->")
+                start_point, end_point = offset_line(
+                    points[magnet.start],
+                    points[magnet.end],
+                    distance=-magnet_offset_away,
+                )
+                new_start = point_along_line_by_distance(
+                    start_point, end_point, magnet_end_offsets
+                )
+                new_end = point_along_line_by_distance(
+                    start_point, end_point, -magnet_end_offsets
+                )
+
+                # The centre needs to be slip into the first one and the
+                # second one.
                 centre = point_along_line(start_point, end_point, 0.5)
 
+                before_centre = point_along_line_by_distance(
+                    start_point, centre, -magnet_end_offsets / 2
+                )
+
+                after_centre = point_along_line_by_distance(
+                    centre, end_point, magnet_end_offsets / 2
+                )
                 # This uses polygon rather than rect for now to deal with the
                 # angle/position of any shape.
-
-                # TODO: Improve the offset logic so it general and works for
-                # each point.
-                #
-                # point_along_line() could be used to offset it from the start
-                # and end. but it can't be used to handle pushing it away from
-                # the edge itself.
                 builder.write(f"""  <polygon
         points="{' '.join([
-            offset(start_point, (10, 10)),
-            offset(centre, (10, -5))
+            point_to_str(*new_start),
+            point_to_str(*before_centre),
             ])}"
         fill="black"
         stroke="black"
@@ -207,14 +274,13 @@ stroke-width="2"
 
                 builder.write(f"""  <polygon
         points="{' '.join([
-            offset(centre, (10, 5)),
-            offset(end_point, (10, -10))
+            point_to_str(*after_centre),
+            point_to_str(*new_end),
             ])}"
         fill="black"
         stroke="black"
         stroke-width="2"
         />""")
-                break
 
         builder.write("</svg>\n")
         return builder.getvalue()
