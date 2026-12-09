@@ -184,6 +184,18 @@ def point_along_line_by_distance(
     return point_along_line(a, b, t)
 
 
+def bounds(tile: Tile) -> list[int, int, int, int]:
+    """Return the bounds of the tile.
+
+    Result is left, bottom, width, height
+    """
+    left = min(x for x, _ in tile.corners)
+    right = max(x for x, _ in tile.corners)
+    top = max(y for _, y in tile.corners)
+    bottom = min(y for _, y in tile.corners)
+    return left, bottom, right - left, top - bottom
+
+
 def to_svg(tile: Tile, show_magnets: bool = True) -> str:
     """Convert the given tile to SVG representation."""
     corner_count = len(tile.corners)
@@ -210,14 +222,16 @@ def to_svg(tile: Tile, show_magnets: bool = True) -> str:
     and the edges of the tile.
     """
 
+    min_x, min_y, width, height = [v * scale for v in bounds(tile)]
+    scene_width = width + margin_x * 2
+    scene_height = height + margin_y * 2
     with io.StringIO() as builder:
-        builder.write("""<svg xmlns="http://www.w3.org/2000/svg"
-  width="200" height="200"
-  viewBox="0 0 200 200"
+        builder.write(f"""<svg xmlns="http://www.w3.org/2000/svg"
+  width="{scene_width}" height="{scene_height}"
+  viewBox="{min_x} {min_y} {scene_width} {scene_height}"
 >
 """)
         points = [(margin_x + x * scale, margin_y + y * scale) for x, y in tile.corners]
-
         builder.write(f"""  <polygon
 points="{' '.join(f'{x},{y}' for x, y in points)}"
 fill="green"
