@@ -46,6 +46,26 @@ MAG 2 1 2
 MAG 2 2 0
 """
 
+RECTANGLE_2X6_TILE = """
+ID: 1010
+Name: 2x6 Square
+Author: Donno
+Licence: CC0-1.0
+
+CORNERS
+0 0
+0 2
+6 2
+6 0
+
+MAG 2 0 1
+MAG 4 1 2
+MAG 2 2 3
+MAG 4 3 0
+
+# This is incomplete, the interior magnets can't be handled.
+"""
+
 
 @dataclasses.dataclass
 class MagnetPlacement:
@@ -105,6 +125,8 @@ def read_tile(content: typing.IO[str]) -> Tile:
         if not line:
             state = ""  # Reset
             continue
+
+        if line.startswith("#"): continue # Comment
 
         if state == "CORNERS":
             a, b = line.split(" ")
@@ -276,13 +298,7 @@ stroke-width="2"
                     start_point, end_point, -magnet_end_offsets
                 )
 
-                # TODO: Divide start_point to end_point into segments based on
-                # magnet_count.
-                #
-                # For now just assume there always 2 magnets.
-                assert magnet.count == 2
-                splits = [0.5]
-
+                splits = [i / magnet.count for i in range(1, magnet.count)]
                 magnet_points = [new_start]
                 for split in splits:
                     magnet_points.extend(_split_line(start_point, end_point, split))
