@@ -5,6 +5,7 @@ This is intended to be very rough as the idea is to prove if it functional.
 
 import dataclasses
 import io
+import itertools
 import math
 import pathlib
 import sys
@@ -243,13 +244,25 @@ stroke-width="2"
             return f"{x},{y}"
 
         if show_magnets:
+
+            def _split_line(start, end, ratio):
+                """Split the line given by start and end by given ratio.
+
+                This returns the point either side of the line at ratio.
+                """
+                split_point = point_along_line(start, end, ratio)
+
+                before_split = point_along_line_by_distance(
+                    start, split_point, -magnet_end_offsets / 2
+                )
+
+                after_split = point_along_line_by_distance(
+                    split_point, end, magnet_end_offsets / 2
+                )
+                return before_split, after_split
+
             # This requires calculation the magnet position along the edges.
             for magnet in tile.magnets:
-                # TODO: Divide start_point to end_point into segments based on
-                # magnet_count.
-                #
-                # For now just assume there always 2 magnets.
-                assert magnet.count == 2
                 print(f"<!-- {magnet} -->")
                 start_point, end_point = offset_line(
                     points[magnet.start],
@@ -263,39 +276,33 @@ stroke-width="2"
                     start_point, end_point, -magnet_end_offsets
                 )
 
-                # The centre needs to be slip into the first one and the
-                # second one.
-                centre = point_along_line(start_point, end_point, 0.5)
+                # TODO: Divide start_point to end_point into segments based on
+                # magnet_count.
+                #
+                # For now just assume there always 2 magnets.
+                assert magnet.count == 2
+                splits = [0.5]
 
-                before_centre = point_along_line_by_distance(
-                    start_point, centre, -magnet_end_offsets / 2
-                )
+                magnet_points = [new_start]
+                for split in splits:
+                    magnet_points.extend(_split_line(start_point, end_point, split))
+                magnet_points.append(new_end)
 
-                after_centre = point_along_line_by_distance(
-                    centre, end_point, magnet_end_offsets / 2
-                )
-                # This uses polygon rather than rect for now to deal with the
-                # angle/position of any shape.
-                builder.write(f"""  <polygon
-        points="{' '.join([
-            point_to_str(*new_start),
-            point_to_str(*before_centre),
-            ])}"
-        fill="black"
-        stroke="black"
-        stroke-width="2"
-        />""")
-
-                builder.write(f"""  <polygon
-        points="{' '.join([
-            point_to_str(*after_centre),
-            point_to_str(*new_end),
-            ])}"
-        fill="black"
-        stroke="black"
-        stroke-width="2"
-        />""")
-
+                second_pair = False
+                for s, e in itertools.pairwise(magnet_points):
+                    if second_pair:
+                        second_pair = False
+                        continue
+                    second_pair = True
+                    builder.write(f"""  <polygon
+            points="{' '.join([
+                point_to_str(*s),
+                point_to_str(*e),
+                ])}"
+            fill="black"
+            stroke="black"
+            stroke-width="2"
+            />""")
         builder.write("</svg>\n")
         return builder.getvalue()
 
