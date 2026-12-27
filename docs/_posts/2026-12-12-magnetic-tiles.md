@@ -1,7 +1,7 @@
 ---
 layout: post
 title:  "Magnetic Tiles"
-date:   2026-12-10 12:00:00 +1030
+date:   2026-12-12 13:00:00 +1030
 ---
 
 This is a dive into the magnetic building tiles capable of building 3D
@@ -97,17 +97,6 @@ Considerations
 * Should the 2x4 rectangle simply be considered as a "composite tile" where
   it defines the repeating use of the basic tile (2x2 square)?
 
-
-### Abandoned Ideas
-
-#### Explicit Shape
-Be explicit about the shape:
-* `QUAD 0 1 2 4`
-* `TRI 0 1 2 4`
-
-After starting to implement it realised it easier to just derive that based on
-the corners.
-
 #### 2x2 Square
 
 ```
@@ -157,18 +146,22 @@ MAG 2 1 2
 MAG 2 2 0
 ```
 
+### Abandoned Ideas
+These ideas are ones that didn't work out.
+
+#### Explicit Shape
+Be explicit about the shape:
+* `QUAD 0 1 2 4`
+* `TRI 0 1 2 4`
+
+After starting to implement it realised it easier to just derive that based on
+the corners.
+
 ### Model
 
 * Colouring
     - RGB
 * Define which tiles.
-
-# TODO:
-* Rename corners to points.
-* Generate some SVG art for this
-    * The motivation for this post was to discuss defining a format for
-      expressing the tiles similar to LDraw parts. As such it would be nice
-      first step to take those definitions and produce the SVG art for them.
 
 ## Drawing
 In order to be able to have images to include in this post, it provided extra
@@ -181,10 +174,63 @@ Basic for drawing
   - They are are offset inwards such that the magnets are parallel to each edge
     while remaining inside the polygon.
   - The shorter edge of the magnet is offset away form the edge.
+  - Essentially, to handle `MAG 4 0 1`, it matter of computing `1/4`, `2/4` and
+    `3/4` and using that to find the point quarter, half and a three quarters
+    along the edge formed by 0 and 1 and account for hte offset between and
+    that where the magnets are.
 
 Known limitation
 - The magnets in right angle triangles overlap with the magnets in the
-  hypotenuse. It may mean the offset needs to be encoded within the MAG entry.
+  hypotenuse. It may mean the offset needs to be encoded within the MAG entry
+  or simply account for the angle between the two edges.
+- Te definition of MAG doesn't allow for the interior magnets to be
+  defined, as there are no points along the right divisions along the long
+  edge.
+
+I focused on getting the drawing working so I had some SVG art to include in
+this path.
+
+## 2x2 Square
+
+{::nomarkdown}
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <polygon points="10,10 10,110 110,110 110,10" fill="green" stroke="black" stroke-width="2" />
+  <polygon points="15.0,20.0 15.0,55.0" fill="black" stroke="black" stroke-width="2" />
+  <polygon points="15.0,65.0 15.0,100.0" fill="black" stroke="black" stroke-width="2" />
+  <polygon points="20.0,105.0 55.0,105.0" fill="black" stroke="black" stroke-width="2" />
+  <polygon points="65.0,105.0 100.0,105.0" fill="black" stroke="black" stroke-width="2" />
+  <polygon points="105.0,100.0 105.0,65.0" fill="black" stroke="black" stroke-width="2" />
+  <polygon points="105.0,55.0 105.0,20.0" fill="black" stroke="black" stroke-width="2" />
+  <polygon points="100.0,15.0 65.0,15.0" fill="black" stroke="black" stroke-width="2" />
+  <polygon points="55.0,15.0 20.0,15.0" fill="black" stroke="black" stroke-width="2" />
+</svg>
+
+{:/}
+
+## Right angle triangle
+
+{::nomarkdown}
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+<polygon points="10,10 10,110 110,110" fill="green" stroke="black" stroke-width="2" />
+<polygon points="15.0,20.0 15.0,55.0" fill="black" stroke="black" stroke-width="2" />
+<polygon points="15.0,65.0 15.0,100.0" fill="black" stroke="black" stroke-width="2" />
+<polygon points="20.0,105.0 55.0,105.0" fill="black" stroke="black" stroke-width="2" />
+<polygon points="65.0,105.0 100.0,105.0" fill="black" stroke="black" stroke-width="2" />
+<polygon points="99.39339828220179,106.46446609406726 60.0,67.07106781186548" fill="black" stroke="black" stroke-width="2" />
+<polygon points="52.928932188134524,60.0 13.535533905932738,20.606601717798213" fill="black" stroke="black" stroke-width="2" />
+</svg>
+{:/}
+
+
+# Follow-up
+
+* Improve placement of magnets when the angle between two edges is acute (less
+  than 90 degrees).
+* Rename corners to points.
+* Handle the interior magnets on the 
+* Define 2D shapes made up of tiles
+* Define 3D model made up of the tiles
+** Expand the drawing to output for some ray tracer like POV-Ray
 
 [0]: https://magnatiles.com/
 [1]: https://connetixtiles.com/
