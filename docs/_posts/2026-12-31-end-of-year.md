@@ -1,16 +1,16 @@
 ---
 layout: post
 title:  "End of year 2026"
-date:   2026-12-30 13:00:00 +1030
+date:   2026-12-31 21:00:00 +1030
 ---
 
-Closing out the year 2024. An overview on some things I did, played and watched this year.
+Closing out the year 2026. An overview on some things I did, played and watched
+this year.
 
 ## Big Changes
 
 Wife gave birth to our first child. This has resulted in less music, gaming
 and programming overall.
-
 
 ## Coding
 * Added triangulation for the NASADEM HGT reader.
