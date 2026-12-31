@@ -90,7 +90,11 @@ and programming overall.
     * Shorter episode count (10 instead of 12) was right, could have even gone
       to 8.
 * One Piece Season 2
-
+* Alice in Borderlands Season 3
+  * It season seemed more like it was filmed during the lockdowns of Covid as
+    it seemed smaller scale and filmed in smaller groups.
+  * While the season was shorter, it felt just right and any more episodes would
+    have felt like them stretching it.
 ## Movies
 
 * War Machine
@@ -128,7 +132,6 @@ Didn't realise Last.fm connection to Spotify had expired back in July so
 haven't tracking much. I haven't been listening to much as rarely have
 headphones or speaks.
 
-
 ### Sleep time Songs
 
 The following songs were on the playlist to help get the little one for bed
@@ -141,7 +144,7 @@ The less often ones are
 * Djo - 'End of Beginning' 
 * The Dandy Warhols - We Used to Be Friends
 * Gavin DeGraw - I Don't want to Be
-* The White Stripes - Seven nation Army - mostly because I used to hum this'
+* The White Stripes - Seven nation Army - mostly because I used to hum this
   previously.
 
 Some others were shorts where they loop different songs.
