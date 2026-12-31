@@ -99,7 +99,7 @@ This was a slow year of music as I rarely put my headphones or speakers on.
 
 ### Artists
 * IVE - 129 plays
-* We Are Scietnecies - 113 palys
+* We Are Scientist - 113 palys
 * Taylor Swift - 111 plays
 * Of Monsters and Men - 110 plays
 * THe Wombnats - 96 plays

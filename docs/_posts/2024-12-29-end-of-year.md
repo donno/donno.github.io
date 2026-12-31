@@ -37,7 +37,7 @@ this year.
           provided.
         * One of them used [`ratatui`][4] while the other used
           [`native-windows-gui`][5]
-    * Built OCI images from Pytho
+    * Built OCI images from Python
     * Tried out BitTorrent seeders and lechers in containers.
 * Things I looked into
     * Setup Wireguard on my home network so I could connect to it while on
